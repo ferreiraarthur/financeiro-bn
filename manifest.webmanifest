@@ -1,0 +1,16 @@
+{
+  "name": "Financeiro BN",
+  "short_name": "Financeiro BN",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4f1",
+  "theme_color": "#f7f4f1",
+  "icons": [
+    {
+      "src": "a8f4fa2b-image.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
