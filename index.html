@@ -12,21 +12,73 @@
 <meta name="theme-color" content="#f7f4f1">
 <link rel="apple-touch-icon" href="IMG_0576.png">
 <link rel="icon" type="image/png" href="IMG_0576.png">
-<link rel="icon" type="image/png" href="IMG_0576.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-html,body{margin:0;height:100%;background:#f7f4f1}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;background:#f7f4f1}
-.load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:15px system-ui,-apple-system,sans-serif;color:#7a6d66}
+html,body{margin:0;height:100%;background:#f7f4f1;font-family:system-ui,-apple-system,sans-serif}
+:root{--nav:0px}
+body.comMenu{--nav:calc(58px + env(safe-area-inset-bottom,0px))}
+iframe{position:fixed;left:0;right:0;top:0;width:100%;height:calc(100% - var(--nav));border:0;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;background:#f7f4f1}
+iframe[hidden]{display:none}
+.load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:15px;color:#7a6d66}
 .load img{width:96px;height:96px;border-radius:22px}
+nav{position:fixed;left:0;right:0;bottom:0;height:var(--nav);display:none;background:#fff;border-top:1px solid #e2dcd6;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+body.comMenu nav{display:flex}
+nav button{flex:1;border:0;background:none;font:600 15px system-ui,-apple-system,sans-serif;color:#8a7d76;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav button span{font-size:20px;line-height:1}
+nav button.on{color:#5c4338}
+nav button.on::after{content:"";width:28px;height:3px;border-radius:2px;background:#5c4338;margin-top:2px}
 </style>
 </head>
 <body>
 <div class="load" id="load"><img src="IMG_0576.png" alt=""><span>Abrindo o Financeiro BN…</span></div>
 <!-- Endereço do app publicado no Google Apps Script -->
 <iframe id="app" title="Financeiro BN" src="https://script.google.com/macros/s/AKfycbxhfxFwBeg3KeXRRsO8HiLifaLUwDKwRMbU0dHlSqHmrZ0mTCcusuFjWZYAI_ZynV3p/exec" allow="clipboard-write"></iframe>
+<!-- Módulo de ponto (mesmo endereço: ferreiraarthur.github.io), aberto só depois do login -->
+<iframe id="ponto" title="Ponto" hidden allow="camera; geolocation; clipboard-write"></iframe>
+<nav id="nav">
+  <button data-t="app" class="on"><span id="ic-app">💰</span><b id="tx-app">Financeiro</b></button>
+  <button data-t="ponto"><span>⏱️</span><b>Ponto</b></button>
+</nav>
 <script>
-document.getElementById("app").addEventListener("load", function () { document.getElementById("load").remove(); });
+(function () {
+  var app = document.getElementById("app"), ponto = document.getElementById("ponto"), aba = "app";
+  app.addEventListener("load", function () { var l = document.getElementById("load"); if (l) l.remove(); });
+  var ler = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  var chave = function (u) { return u ? u.login + "|" + u.perfil + "|" + u.nome : ""; };
+
+  function mostrar(t) {
+    aba = t;
+    app.hidden = t !== "app"; ponto.hidden = t !== "ponto";
+    if (t === "ponto" && !ponto.getAttribute("src")) ponto.setAttribute("src", "/ponto-bn/index.html?fbn=1");
+    document.querySelectorAll("nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); });
+  }
+  function menu(u) {
+    document.body.classList.toggle("comMenu", !!u);
+    if (!u) { mostrar("app"); return; }
+    var rec = u.perfil === "receitas";
+    document.getElementById("ic-app").textContent = rec ? "🧾" : "💰";
+    document.getElementById("tx-app").textContent = rec ? "Faturamento" : "Financeiro";
+  }
+  document.querySelectorAll("nav button").forEach(function (b) { b.onclick = function () { mostrar(b.dataset.t); }; });
+
+  /* quem entrou no Financeiro (enviado pela tela do Apps Script depois do login) */
+  window.addEventListener("message", function (e) {
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+    var d = e.data;
+    if (!d || d.tipo !== "fbn-usuario") return;
+    var antes = chave(ler("fbn_usuario")), u = d.usuario && d.usuario.login && d.usuario.perfil ? d.usuario : null;
+    try {
+      if (u) { localStorage.setItem("fbn_usuario", JSON.stringify(u)); if (d.ponto) localStorage.setItem("fbn_ponto", JSON.stringify(d.ponto)); }
+      else { localStorage.removeItem("fbn_usuario"); localStorage.removeItem("fbn_ponto"); }
+    } catch (x) {}
+    if (chave(u) !== antes && ponto.getAttribute("src")) {
+      if (u) ponto.setAttribute("src", "/ponto-bn/index.html?fbn=1&t=" + Date.now());
+      else ponto.removeAttribute("src");
+    }
+    menu(u);
+  });
+  menu(ler("fbn_usuario")); // abre com o menu de quem entrou da última vez (o ponto funciona mesmo sem internet)
+})();
 </script>
 </body>
 </html>
